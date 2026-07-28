@@ -1,0 +1,39 @@
+"""
+Testy warstwy HTTP (app/main.py).
+
+`ask()` jest zamockowane - te testy sprawdzają samo API (routing, walidacja,
+serializacja), a nie zachowanie agenta czy LM Studio (to już pokrywa
+tests/test_agent.py). Bez tego mocka każdy test czekałby minutami na CPU-only
+model i wymagał uruchomionego LM Studio, co jest niedopuszczalne w CI.
+"""
+import os
+
+os.environ.setdefault("FOOTBALL_DATA_API_KEY", "test-key")
+
+from fastapi.testclient import TestClient
+
+import app.main as main_module
+
+client = TestClient(main_module.app)
+
+
+def test_health_endpoint_returns_ok():
+    response = client.get("/api/health")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+
+
+def test_ask_endpoint_returns_agent_answer(monkeypatch):
+    monkeypatch.setattr(main_module, "ask", lambda question: f"Odpowiedź na: {question}")
+
+    response = client.post("/api/ask", json={"question": "Jaki jest wynik ostatniego meczu?"})
+
+    assert response.status_code == 200
+    assert response.json() == {"answer": "Odpowiedź na: Jaki jest wynik ostatniego meczu?"}
+
+
+def test_ask_endpoint_requires_question_field():
+    response = client.post("/api/ask", json={})
+
+    assert response.status_code == 422

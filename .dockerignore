@@ -1,0 +1,14 @@
+.git
+.gitignore
+.env
+*.db
+chroma_store/
+__pycache__/
+*.pyc
+.pytest_cache/
+venv/
+.venv/
+tests/
+frontend/
+.claude/
+README.md

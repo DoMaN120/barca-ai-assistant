@@ -34,6 +34,13 @@ class Settings(BaseSettings):
     # FC Barcelona ma stałe ID w football-data.org = 81
     fcb_team_id: int = 81
 
+    # Skąd frontend (Tydzień 4) może odpytywać backend - dev server Vite (5173)
+    # i zbudowany frontend w Dockerze (serwowany przez nginx na porcie 3000)
+    cors_origins: list[str] = [
+        "http://localhost:5173",
+        "http://localhost:3000",
+    ]
+
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 
 

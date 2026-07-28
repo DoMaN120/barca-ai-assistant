@@ -1,0 +1,78 @@
+.chat {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-height: 100vh;
+}
+
+.messages {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  overflow-y: auto;
+}
+
+.hint {
+  color: #888;
+  text-align: center;
+  margin-top: 2rem;
+}
+
+.message {
+  padding: 0.6rem 0.9rem;
+  border-radius: 0.75rem;
+  max-width: 85%;
+  white-space: pre-wrap;
+  line-height: 1.4;
+}
+
+.message--user {
+  align-self: flex-end;
+  background: #a50044;
+  color: white;
+}
+
+.message--assistant {
+  align-self: flex-start;
+  background: #1f2937;
+  color: #f3f4f6;
+}
+
+.message--loading {
+  opacity: 0.6;
+  font-style: italic;
+}
+
+.error {
+  color: #ef4444;
+}
+
+.composer {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.composer input {
+  flex: 1;
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.5rem;
+  border: 1px solid #444;
+}
+
+.composer button {
+  padding: 0.6rem 1.2rem;
+  border-radius: 0.5rem;
+  border: none;
+  background: #004d98;
+  color: white;
+  cursor: pointer;
+}
+
+.composer button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

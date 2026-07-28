@@ -9,13 +9,13 @@ Projekt portfolio pokazujący pełny stack Software Engineera pracującego z LLM
 
 > Agent gada z modelem przez lokalny serwer LM Studio (API kompatybilne z OpenAI), a nie przez płatne API Anthropic/OpenAI - patrz sekcja "Uruchomienie (Tydzień 3)" niżej.
 
-## Status: 🚧 w budowie (Tydzień 3/4)
+## Status: ✅ 4/4 tygodni ukończone
 
 - [x] Szkielet projektu i konfiguracja
 - [x] Pobieranie wyników meczów z football-data.org → SQLite
 - [x] Ingestion newsów + ChromaDB (Tydzień 2)
 - [x] Agent z tool use (Tydzień 3)
-- [ ] Frontend, testy end-to-end, Docker, CI/CD (Tydzień 4)
+- [x] Frontend, testy end-to-end, Docker, CI/CD (Tydzień 4)
 
 ## Uruchomienie (Tydzień 1)
 
@@ -91,22 +91,80 @@ python -m app.agent.agent "Jaki był wynik ostatniego El Clasico?"
 Wymaga uzupełnionych baz z Tygodnia 1 i 2 (`barca.db`, `chroma_store/`) oraz
 działającego serwera LM Studio (patrz wyżej).
 
+## Uruchomienie (Tydzień 4)
+
+### Backend + frontend lokalnie (dev)
+
+Backend (FastAPI, port 8000):
+```bash
+uvicorn app.main:app --reload
+```
+
+Frontend (React + Vite, port 5173) w osobnym terminalu:
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Otwórz `http://localhost:5173` - prosty czat wysyła pytania do agenta przez
+`POST /api/ask`. Wymaga uruchomionego LM Studio (patrz Tydzień 3) oraz baz
+z Tygodnia 1/2.
+
+### Docker
+
+```bash
+docker compose up --build
+```
+
+Uruchamia dwa kontenery: backend (`localhost:8000`) i frontend zbudowany
+statycznie i serwowany przez nginx (`localhost:3000`). `barca.db` i
+`chroma_store/` są montowane z hosta (bind mount), więc kontener widzi te same
+dane co Ty lokalnie.
+
+**Ważne:** LM Studio to aplikacja desktopowa z GUI - nie da się jej uruchomić
+w kontenerze. Musi działać na hoście (tak jak w Tygodniu 3); backend w
+kontenerze łączy się z nią przez `host.docker.internal` (skonfigurowane
+w `docker-compose.yml`), nie przez `localhost`.
+
+### Testy
+
+```bash
+pytest -v                    # backend
+cd frontend && npm test      # frontend
+```
+
+### CI/CD
+
+`.github/workflows/ci.yml` uruchamia na push/PR do `main`: testy backendu
+(pytest), testy frontendu (vitest) i próbne budowanie obu obrazów Dockera.
+Zadziała automatycznie, gdy wypchniesz repo na GitHub.
+
 ## Struktura projektu
 
 ```
 app/
-  config.py            # konfiguracja (zmienne środowiskowe)
+  main.py               # FastAPI - endpointy /api/ask, /api/health
+  config.py             # konfiguracja (zmienne środowiskowe)
   data/
     models.py           # model SQLAlchemy (tabela `matches`)
     ingest_matches.py    # pobieranie meczów z football-data.org
     ingest_news.py       # pobieranie newsów z RSS + zapis do ChromaDB
     embeddings.py        # liczenie embeddingów (sentence-transformers)
-    chroma_client.py      # wspólny klient ChromaDB (ingestion + agent)
+    chroma_client.py     # wspólny klient ChromaDB (ingestion + agent)
   agent/
     tools.py             # narzędzia agenta: get_matches, search_news
-    agent.py              # pętla tool use / function calling (klient openai -> LM Studio)
+    agent.py             # pętla tool use / function calling (klient openai -> LM Studio)
+frontend/                # React + Vite - prosty czat z agentem
+  src/App.jsx
+  src/api.js
 tests/
   test_ingest_matches.py
   test_ingest_news.py
   test_agent.py
+  test_api.py
+Dockerfile               # obraz backendu
+frontend/Dockerfile      # obraz frontendu (build + nginx)
+docker-compose.yml
+.github/workflows/ci.yml
 ```
