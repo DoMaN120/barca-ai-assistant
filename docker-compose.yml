@@ -1,17 +1,18 @@
 services:
   backend:
     build: .
-    ports:
-      - "8000:8000"
+    # WAŻNE: LM Studio domyślnie nasłuchuje tylko na 127.0.0.1 (loopback) na
+    # hoście - taki ruch NIE przechodzi przez mostek sieciowy Dockera, nawet
+    # przez host.docker.internal (sprawdzone: connection refused). Jedyny
+    # niezawodny sposób na Linuksie to podpięcie kontenera pod sieć hosta -
+    # wtedy "127.0.0.1" w kontenerze to naprawdę loopback Twojego komputera.
+    # Efekt uboczny: `ports:` niżej byłoby ignorowane w tym trybie, więc go
+    # pomijamy - backend i tak nasłuchuje na porcie 8000 hosta bezpośrednio.
+    network_mode: host
     environment:
       - FOOTBALL_DATA_API_KEY=${FOOTBALL_DATA_API_KEY}
       - LLM_MODEL=${LLM_MODEL:-qwen3-4b}
-      # WAŻNE: wewnątrz kontenera "localhost"/"127.0.0.1" to sam kontener, a nie
-      # Twój komputer - LM Studio (GUI, działa poza Dockerem) trzeba adresować
-      # przez host.docker.internal, stąd nadpisanie wartości z .env poniżej.
-      - LLM_BASE_URL=http://host.docker.internal:1234/v1
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+      - LLM_BASE_URL=http://127.0.0.1:1234/v1
     volumes:
       - ./barca.db:/app/barca.db
       - ./chroma_store:/app/chroma_store

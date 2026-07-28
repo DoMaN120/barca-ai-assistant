@@ -123,9 +123,19 @@ statycznie i serwowany przez nginx (`localhost:3000`). `barca.db` i
 dane co Ty lokalnie.
 
 **Ważne:** LM Studio to aplikacja desktopowa z GUI - nie da się jej uruchomić
-w kontenerze. Musi działać na hoście (tak jak w Tygodniu 3); backend w
-kontenerze łączy się z nią przez `host.docker.internal` (skonfigurowane
-w `docker-compose.yml`), nie przez `localhost`.
+w kontenerze. Musi działać na hoście (tak jak w Tygodniu 3). LM Studio domyślnie
+nasłuchuje tylko na `127.0.0.1` (loopback), a taki ruch nie przechodzi przez
+zwykły mostek sieciowy Dockera - nawet przez `host.docker.internal` (sprawdzone:
+connection refused). Dlatego serwis `backend` w `docker-compose.yml` używa
+`network_mode: host` - wtedy `127.0.0.1:1234` w kontenerze to naprawdę loopback
+Twojego komputera. Efekt uboczny: `ports:` dla backendu jest w tym trybie
+ignorowane, ale i tak nasłuchuje na porcie 8000 hosta bezpośrednio.
+
+Jeśli po przeładowaniu modelu w LM Studio odpowiedzi zaczną wyglądać jak bełkot
+(a nie błąd) - sprawdź w ustawieniach ładowania modelu, czy "GPU Offload" nie
+wrócił do wartości domyślnej. Na słabszych zintegrowanych GPU (np. Intel HD 620)
+backend Vulkan potrafi się crashować (`ErrorDeviceLost`) albo cicho generować
+uszkodzony tekst zamiast błędu - wymuszenie CPU (GPU Offload = 0) rozwiązuje oba.
 
 ### Testy
 
