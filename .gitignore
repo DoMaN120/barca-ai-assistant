@@ -1,0 +1,15 @@
+.env
+*.db
+chroma_store/
+__pycache__/
+*.pyc
+.pytest_cache/
+venv/
+.venv/
+
+# Stan lokalny narzędzia Claude Code, nie kod projektu
+.claude/
+
+# Frontend (Node)
+frontend/node_modules/
+frontend/dist/

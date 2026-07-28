@@ -1,0 +1,112 @@
+# Barca AI Assistant
+
+Asystent AI odpowiadający na pytania o FC Barcelonę, łączący:
+- **dane strukturalne** (wyniki meczów z [football-data.org](https://www.football-data.org/)) w SQLite,
+- **wyszukiwanie semantyczne (RAG)** po artykułach/newsach w ChromaDB,
+- **lokalny model LLM (LM Studio)** jako agenta, który sam decyduje, z którego źródła danych skorzystać (tool use / function calling) - zero kosztów API, wszystko liczy się na Twoim komputerze.
+
+Projekt portfolio pokazujący pełny stack Software Engineera pracującego z LLM: API, integracje, bazy danych, testy, konteneryzacja.
+
+> Agent gada z modelem przez lokalny serwer LM Studio (API kompatybilne z OpenAI), a nie przez płatne API Anthropic/OpenAI - patrz sekcja "Uruchomienie (Tydzień 3)" niżej.
+
+## Status: 🚧 w budowie (Tydzień 3/4)
+
+- [x] Szkielet projektu i konfiguracja
+- [x] Pobieranie wyników meczów z football-data.org → SQLite
+- [x] Ingestion newsów + ChromaDB (Tydzień 2)
+- [x] Agent z tool use (Tydzień 3)
+- [ ] Frontend, testy end-to-end, Docker, CI/CD (Tydzień 4)
+
+## Uruchomienie (Tydzień 1)
+
+1. Sklonuj repo i wejdź do katalogu.
+2. Utwórz środowisko wirtualne:
+   ```bash
+   python3 -m venv venv
+   source venv/bin/activate  # Windows: venv\Scripts\activate
+   ```
+3. Zainstaluj zależności:
+   ```bash
+   pip install -r requirements.txt
+   ```
+4. Skopiuj `.env.example` do `.env` i uzupełnij klucze:
+   ```bash
+   cp .env.example .env
+   ```
+   - `FOOTBALL_DATA_API_KEY` — darmowa rejestracja na https://www.football-data.org/client/register
+5. Uruchom testy:
+   ```bash
+   pytest -v
+   ```
+6. Pobierz dane meczowe Barcelony:
+   ```bash
+   python -m app.data.ingest_matches
+   ```
+   Powinno powstać `barca.db` z tabelą `matches`.
+
+## Uruchomienie (Tydzień 2)
+
+Pobierz newsy o Barcelonie ze skonfigurowanych RSS feedów i zaindeksuj je w ChromaDB
+(wektory liczone modelem `sentence-transformers`, do wyszukiwania semantycznego):
+
+```bash
+python -m app.data.ingest_news
+```
+
+Powinien powstać katalog `chroma_store/` z kolekcją `barca_news`. Skrypt jest
+idempotentny (upsert po hashu URL-a artykułu + numerze fragmentu) - można go
+odpalać cyklicznie, tak jak `ingest_matches.py`.
+
+Domyślne źródła RSS (skonfigurowane w `app/config.py`, pole `news_rss_feeds`):
+BarcaUniversal, BarcaBlog, BarcaNewsNetwork - wybrane ręcznie spośród dostępnych
+feedów, bo jako jedyne z przetestowanych zwracają pełną treść artykułu
+(`content:encoded`), a nie tylko krótki skrót.
+
+## Uruchomienie (Tydzień 3)
+
+Agent gada z modelem LLM działającym **lokalnie w [LM Studio](https://lmstudio.ai/)**
+przez jego "Local Server" (API kompatybilne z OpenAI) - zero kosztów, zero
+danych wysyłanych na zewnątrz. Wymaga jednorazowego przygotowania:
+
+1. Zainstaluj [LM Studio](https://lmstudio.ai/) (desktopowa apka, macOS/Windows/Linux).
+2. W LM Studio pobierz model wspierający wywoływanie narzędzi (tool/function calling).
+   Przy braku dedykowanego GPU (samo CPU) polecany **Qwen3 4B** - dobry balans
+   szybkości i jakości; mniejsze modele (np. Llama 3.2 3B) będą szybsze kosztem jakości.
+3. W zakładce "Developer" / "Local Server" wczytaj model i uruchom serwer
+   (domyślny port `1234`). Sprawdź dokładny identyfikator wczytanego modelu -
+   musi się zgadzać z `LLM_MODEL` w `.env` (domyślnie `qwen3-4b`).
+4. Jeśli używasz innego portu/modelu, ustaw w `.env`:
+   ```
+   LLM_BASE_URL=http://localhost:1234/v1
+   LLM_MODEL=<identyfikator-modelu-z-lm-studio>
+   ```
+
+Zadaj agentowi pytanie o Barcelonę - sam zdecyduje, czy sięgnąć po wyniki
+meczów (SQLite), wyszukać newsy (ChromaDB), czy jedno i drugie:
+
+```bash
+python -m app.agent.agent "Jaki był wynik ostatniego El Clasico?"
+```
+
+Wymaga uzupełnionych baz z Tygodnia 1 i 2 (`barca.db`, `chroma_store/`) oraz
+działającego serwera LM Studio (patrz wyżej).
+
+## Struktura projektu
+
+```
+app/
+  config.py            # konfiguracja (zmienne środowiskowe)
+  data/
+    models.py           # model SQLAlchemy (tabela `matches`)
+    ingest_matches.py    # pobieranie meczów z football-data.org
+    ingest_news.py       # pobieranie newsów z RSS + zapis do ChromaDB
+    embeddings.py        # liczenie embeddingów (sentence-transformers)
+    chroma_client.py      # wspólny klient ChromaDB (ingestion + agent)
+  agent/
+    tools.py             # narzędzia agenta: get_matches, search_news
+    agent.py              # pętla tool use / function calling (klient openai -> LM Studio)
+tests/
+  test_ingest_matches.py
+  test_ingest_news.py
+  test_agent.py
+```
