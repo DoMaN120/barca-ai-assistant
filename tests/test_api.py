@@ -37,3 +37,22 @@ def test_ask_endpoint_requires_question_field():
     response = client.post("/api/ask", json={})
 
     assert response.status_code == 422
+
+
+def test_ask_endpoint_returns_503_with_cors_when_agent_fails(monkeypatch):
+    def raise_connection_error(question):
+        raise RuntimeError("Connection error.")
+
+    monkeypatch.setattr(main_module, "ask", raise_connection_error)
+
+    response = client.post(
+        "/api/ask",
+        json={"question": "..."},
+        headers={"Origin": "http://localhost:5173"},
+    )
+
+    assert response.status_code == 503
+    assert "Connection error." in response.json()["detail"]
+    # Zawiesza się mylące "Failed to fetch" w przeglądarce, jeśli błąd nie
+    # przechodzi przez CORSMiddleware - stąd sprawdzamy nagłówek wprost.
+    assert response.headers["access-control-allow-origin"] == "http://localhost:5173"

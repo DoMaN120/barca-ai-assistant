@@ -8,7 +8,8 @@ export async function askQuestion(question) {
   })
 
   if (!response.ok) {
-    throw new Error(`Backend odpowiedział błędem: ${response.status}`)
+    const body = await response.json().catch(() => null)
+    throw new Error(body?.detail || `Backend odpowiedział błędem: ${response.status}`)
   }
 
   const data = await response.json()

@@ -8,7 +8,7 @@ Endpointy:
     GET  /api/health  - healthcheck (przydatny w Dockerze / CI)
     POST /api/ask     - zadaje agentowi pytanie o Barcelonę
 """
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -43,5 +43,17 @@ def ask_agent(request: AskRequest) -> AskResponse:
     """Endpoint jest synchroniczny (nie `async def`) celowo - FastAPI odpala
     taką funkcję w osobnym wątku, więc wolne, blokujące zapytanie do LM Studio
     nie zamraża pętli zdarzeń serwera."""
-    answer = ask(request.question)
+    try:
+        answer = ask(request.question)
+    except Exception as exc:
+        # Niezłapany wyjątek dostałby 500 bez nagłówków CORS (Starlette nie
+        # przepuszcza ich przez CORSMiddleware dla odpowiedzi błędu), więc
+        # przeglądarka pokazałaby mylące "Failed to fetch" zamiast realnego
+        # powodu (np. LM Studio nieuruchomione). HTTPException idzie normalną
+        # ścieżką odpowiedzi, więc CORS działa i frontend dostaje czytelny komunikat.
+        raise HTTPException(
+            status_code=503,
+            detail=f"Nie udało się połączyć z lokalnym modelem LLM: {exc}",
+        ) from exc
+
     return AskResponse(answer=answer)
