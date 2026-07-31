@@ -148,7 +148,41 @@ cd frontend && npm test      # frontend
 
 `.github/workflows/ci.yml` uruchamia na push/PR do `main`: testy backendu
 (pytest), testy frontendu (vitest) i próbne budowanie obu obrazów Dockera.
-Zadziała automatycznie, gdy wypchniesz repo na GitHub.
+Repo jest już na GitHubie: https://github.com/DoMaN120/barca-ai-assistant
+
+## Uruchomienie z jednego pliku
+
+Backend serwuje zbudowany frontend sam - cała appka to jeden proces na
+`http://localhost:8000`, bez osobnego serwera Node/nginx. Wymaga tego samego
+co Tydzień 1-3 (`barca.db`, `chroma_store/`, uruchomione LM Studio).
+
+### Linux - skrót na pulpicie
+
+Jednorazowo:
+```bash
+cd frontend && npm install && npm run build && cd ..
+bash scripts/install_desktop_shortcut.sh
+```
+
+Utworzy to skrót `.desktop` na Twoim pulpicie (wykrywanym przez `xdg-user-dir`,
+więc działa niezależnie od języka systemu - np. `~/Pulpit` po polsku). Kliknięcie
+odpala `scripts/start.sh`, który buduje frontend (jeśli trzeba), sprawdza czy
+LM Studio odpowiada, uruchamia `run_app.py` i otwiera przeglądarkę.
+
+### Windows - gotowy .exe
+
+Gotowy plik `BarcaAIAssistant.exe` jest dołączony do
+[GitHub Release](https://github.com/DoMaN120/barca-ai-assistant/releases) -
+zbudowany automatycznie na `windows-latest` przez
+`.github/workflows/build-windows-exe.yml` (PyInstaller + `--collect-all` dla
+torch/chromadb/transformers, które dynamicznie importują własne submoduły).
+Uruchom, poczekaj aż otworzy przeglądarkę. Wymaga zainstalowanego i
+uruchomionego LM Studio na tym samym komputerze.
+
+**Uwaga:** ten `.exe` jest budowany i publikowany automatycznie, ale nie był
+przetestowany na prawdziwym Windows (budowany z Linuksa - Wine daje
+niejednoznaczne wyniki dla aplikacji konsolowych, więc nie stanowi wiarygodnego
+testu). Jeśli coś nie zadziała, daj znać z dokładnym komunikatem błędu.
 
 ## Struktura projektu
 
@@ -173,8 +207,13 @@ tests/
   test_ingest_news.py
   test_agent.py
   test_api.py
+run_app.py                # punkt wejścia dla skrótu z pulpitu i .exe (jeden proces, jeden port)
+scripts/
+  start.sh                 # skrypt uruchamiany przez skrót na pulpicie
+  install_desktop_shortcut.sh
 Dockerfile               # obraz backendu
 frontend/Dockerfile      # obraz frontendu (build + nginx)
 docker-compose.yml
 .github/workflows/ci.yml
+.github/workflows/build-windows-exe.yml   # buduje BarcaAIAssistant.exe na windows-latest
 ```
