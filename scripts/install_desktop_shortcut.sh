@@ -14,9 +14,9 @@ cat > "$SHORTCUT_PATH" <<EOF
 Type=Application
 Name=Barca AI Assistant
 Comment=Lokalny asystent AI o FC Barcelonie (SQLite + ChromaDB + LM Studio)
-Exec=bash "$PROJECT_DIR/scripts/start.sh"
+Exec=bash "$PROJECT_DIR/scripts/launch_silent.sh"
 Path=$PROJECT_DIR
-Terminal=true
+Terminal=false
 Icon=applications-internet
 Categories=Utility;
 EOF
@@ -32,3 +32,4 @@ fi
 
 echo "Gotowe: $SHORTCUT_PATH"
 echo "Jeśli podwójne kliknięcie nie uruchamia appki, kliknij prawym na ikonie i wybierz 'Zezwól na uruchomienie' / 'Allow Launching'."
+echo "Logi (jeśli coś nie zadziała, przeglądarka się nie otworzy itp.): $HOME/.local/share/barca-ai-assistant/run.log"

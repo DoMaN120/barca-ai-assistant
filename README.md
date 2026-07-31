@@ -166,8 +166,11 @@ bash scripts/install_desktop_shortcut.sh
 
 Utworzy to skrót `.desktop` na Twoim pulpicie (wykrywanym przez `xdg-user-dir`,
 więc działa niezależnie od języka systemu - np. `~/Pulpit` po polsku). Kliknięcie
-odpala `scripts/start.sh`, który buduje frontend (jeśli trzeba), sprawdza czy
-LM Studio odpowiada, uruchamia `run_app.py` i otwiera przeglądarkę.
+odpala (bez okna terminala - `Terminal=true` w plikach `.desktop` bywa zawodne
+pod GNOME/Wayland, więc go unikamy) `scripts/start.sh`, który buduje frontend
+(jeśli trzeba), sprawdza czy LM Studio odpowiada, uruchamia `run_app.py`
+i otwiera przeglądarkę. Logi lądują w `~/.local/share/barca-ai-assistant/run.log`
+- przydatne, jeśli przeglądarka się nie otworzy.
 
 ### Windows - gotowy .exe
 
@@ -209,7 +212,8 @@ tests/
   test_api.py
 run_app.py                # punkt wejścia dla skrótu z pulpitu i .exe (jeden proces, jeden port)
 scripts/
-  start.sh                 # skrypt uruchamiany przez skrót na pulpicie
+  start.sh                 # buduje frontend (jeśli trzeba), sprawdza LM Studio, odpala run_app.py
+  launch_silent.sh          # wrapper bez terminala (przekierowuje logi do pliku) - to woła skrót .desktop
   install_desktop_shortcut.sh
 Dockerfile               # obraz backendu
 frontend/Dockerfile      # obraz frontendu (build + nginx)
