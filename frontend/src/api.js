@@ -1,4 +1,8 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
+// Puste = ścieżka względna (ten sam origin co backend) - tak działa spakowany
+// .exe i skrót z pulpitu, gdzie FastAPI serwuje frontend i API z jednego
+// procesu. `npm run dev` używa do tego proxy z vite.config.js; Docker
+// nadpisuje to jawnym VITE_API_BASE_URL przy buildzie (patrz docker-compose.yml).
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || ''
 
 export async function askQuestion(question) {
   const response = await fetch(`${API_BASE_URL}/api/ask`, {
